@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TikTok чекер</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#FFF8F8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#191113" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Чекер">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&family=Roboto+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&display=block">
+<style>
+/* Material 3: верхняя панель, карточка добавления, карточки роликов, снекбар внизу */
+:root{
+  --md-primary:#8F4A5C; --md-on-primary:#FFFFFF; --md-primary-container:#FFD9E0; --md-on-primary-container:#3B0719;
+  --md-secondary-container:#FFD9E0; --md-on-secondary-container:#2B151A;
+  --md-tertiary-container:#FFDDBA; --md-on-tertiary-container:#2B1700;
+  --md-error:#BA1A1A; --md-error-container:#FFDAD6; --md-on-error-container:#410002;
+  --md-surface:#FFF8F8; --md-on-surface:#22191B; --md-on-surface-variant:#524345;
+  --md-outline:#847375; --md-outline-variant:#D6C2C4;
+  --md-sc-low:#FFF0F2; --md-sc:#FBEAEC; --md-sc-high:#F5E4E6; --md-sc-highest:#EFDFE0;
+  --md-inverse-surface:#382E30; --md-inverse-on-surface:#FEEDEF; --md-inverse-primary:#FFB1C2;
+  --md-good:#2E6B3A;
+  --font:"Roboto",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Roboto Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --md-primary:#FFB1C2; --md-on-primary:#561D2E; --md-primary-container:#723344; --md-on-primary-container:#FFD9E0;
+  --md-secondary-container:#5B3F44; --md-on-secondary-container:#FFD9E0;
+  --md-tertiary-container:#5F4029; --md-on-tertiary-container:#FFDDBA;
+  --md-error:#FFB4AB; --md-error-container:#93000A; --md-on-error-container:#FFDAD6;
+  --md-surface:#191113; --md-on-surface:#EFDFE0; --md-on-surface-variant:#D6C2C4;
+  --md-outline:#9F8C8E; --md-outline-variant:#524345;
+  --md-sc-low:#22191B; --md-sc:#261D1F; --md-sc-high:#312829; --md-sc-highest:#3C3234;
+  --md-inverse-surface:#EFDFE0; --md-inverse-on-surface:#382E30; --md-inverse-primary:#8F4A5C;
+  --md-good:#8FD69B;
+  color-scheme:dark;
+}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--md-surface);color:var(--md-on-surface);font:400 14px/20px var(--font);letter-spacing:.25px;-webkit-tap-highlight-color:transparent}
+.icon{font-family:"Material Symbols Rounded";font-weight:normal;font-style:normal;font-size:24px;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;direction:ltr;-webkit-font-smoothing:antialiased;font-feature-settings:"liga";width:1em;overflow:hidden}
+
+/* Top app bar */
+.appbar{position:sticky;top:0;z-index:5;background:var(--md-surface);transition:background .2s;
+  padding:env(safe-area-inset-top,0px) max(4px,env(safe-area-inset-right,0px)) 0 max(4px,env(safe-area-inset-left,0px))}
+.appbar.scrolled{background:var(--md-sc)}
+.appbar-row{max-width:840px;margin:0 auto;height:64px;display:flex;align-items:center;gap:4px;padding:0 4px 0 12px}
+.appbar h1{font-size:22px;line-height:28px;font-weight:400;margin:0;flex:1}
+.progress{height:4px;background:transparent;overflow:hidden;position:relative}
+.progress.on{background:var(--md-secondary-container)}
+.progress.on::after{content:"";position:absolute;inset:0 auto 0 0;width:40%;background:var(--md-primary);border-radius:2px;animation:ind 1.4s infinite ease-in-out}
+@keyframes ind{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+
+main{max-width:840px;margin:0 auto;display:flex;flex-direction:column;gap:12px;
+  padding:8px max(16px,env(safe-area-inset-right,0px)) calc(96px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+
+/* Cards */
+.card{background:var(--md-sc-low);border-radius:12px;padding:16px;box-shadow:0 1px 2px rgba(0,0,0,.3),0 1px 3px 1px rgba(0,0,0,.15)}
+.card.filled{background:var(--md-sc-highest);box-shadow:none}
+
+/* Outlined text field */
+.field{position:relative;flex:1 1 260px;min-width:0}
+.field input{width:100%;height:56px;padding:16px 16px 0;padding-top:8px;border:1px solid var(--md-outline);border-radius:4px;background:transparent;color:var(--md-on-surface);font:400 16px/24px var(--font);outline:none}
+.field label{position:absolute;left:12px;top:16px;padding:0 4px;color:var(--md-on-surface-variant);font-size:16px;pointer-events:none;transition:all .15s;background:var(--md-sc-low)}
+.field input:focus{border:2px solid var(--md-primary);padding-left:15px}
+.field input:focus+label,.field input:not(:placeholder-shown)+label{top:-8px;font-size:12px;line-height:16px}
+.field input:focus+label{color:var(--md-primary)}
+.supporting{font-size:12px;line-height:16px;color:var(--md-on-surface-variant);margin:4px 16px 0}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 24px;border-radius:20px;border:0;font:500 14px/20px var(--font);letter-spacing:.1px;cursor:pointer;position:relative;overflow:hidden;white-space:nowrap}
+.btn .icon{font-size:18px}
+.btn.has-icon{padding-left:16px}
+.btn::before{content:"";position:absolute;inset:0;background:currentColor;opacity:0;transition:opacity .15s}
+.btn:hover::before,.icon-btn:hover::before,.seg button:hover::before{opacity:.08}
+.btn:active::before,.icon-btn:active::before{opacity:.12}
+.btn.filled{background:var(--md-primary);color:var(--md-on-primary)}
+.btn.tonal{background:var(--md-secondary-container);color:var(--md-on-secondary-container)}
+.btn.outlined{background:transparent;color:var(--md-primary);border:1px solid var(--md-outline)}
+.btn.text{background:transparent;color:var(--md-primary);padding:0 12px}
+.btn:disabled,.icon-btn:disabled{opacity:.38;cursor:default}
+.icon-btn{width:40px;height:40px;border-radius:20px;border:0;background:transparent;color:var(--md-on-surface-variant);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;position:relative;overflow:hidden;flex:none}
+.icon-btn::before{content:"";position:absolute;inset:0;background:currentColor;opacity:0}
+:focus-visible{outline:3px solid var(--md-primary);outline-offset:2px}
+
+.add-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.add-row .btn{height:56px;border-radius:16px}
+
+/* Segmented button */
+.seg-wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:16px}
+.seg-label{font:500 14px/20px var(--font);color:var(--md-on-surface-variant)}
+.seg{display:inline-flex;border:1px solid var(--md-outline);border-radius:20px;overflow:hidden}
+.seg button{height:40px;min-width:56px;padding:0 12px;border:0;border-left:1px solid var(--md-outline);background:transparent;color:var(--md-on-surface);font:500 14px/20px var(--font);cursor:pointer;position:relative;display:inline-flex;align-items:center;gap:6px}
+.seg button::before{content:"";position:absolute;inset:0;background:currentColor;opacity:0}
+.seg button:first-child{border-left:0}
+.seg button[aria-checked="true"]{background:var(--md-secondary-container);color:var(--md-on-secondary-container)}
+.seg button .icon{font-size:18px;width:18px}
+.seg button[aria-checked="false"] .icon{display:none}
+
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+/* Video card */
+.vhead{display:flex;gap:16px;align-items:flex-start}
+.thumb{width:56px;height:74px;object-fit:cover;border-radius:8px;background:var(--md-sc-highest);flex:none}
+.vmeta{flex:1;min-width:0}
+.vtitle{font:400 16px/24px var(--font);letter-spacing:.5px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.vsub{font-size:14px;color:var(--md-on-surface-variant);margin-top:2px}
+.vactions{display:flex;flex-direction:column;margin:-8px -8px 0 0}
+
+.metrics{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:16px}
+.metric{background:var(--md-sc);border-radius:12px;padding:12px 12px 8px;min-width:0}
+.mtop{display:flex;align-items:center;gap:8px;color:var(--md-on-surface-variant);font:500 12px/16px var(--font);letter-spacing:.5px}
+.mtop .icon{font-size:18px;width:18px}
+.mval{font:400 22px/28px var(--font);margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mfrom{font-size:12px;line-height:16px;color:var(--md-on-surface-variant);font-variant-numeric:tabular-nums;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.chip-d{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:10px;font:500 11px/16px var(--font);background:var(--md-sc-highest);color:var(--md-on-surface-variant)}
+.chip-d.up{color:var(--md-good)} .chip-d.down{color:var(--md-error)}
+.chart{position:relative;margin-top:8px;height:72px;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.chart svg{display:block;width:100%;height:100%;overflow:visible}
+.chart .ln{fill:none;stroke:var(--md-primary);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+.chart .ar{fill:var(--md-primary);opacity:.12}
+.chart.draw .ln{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .9s ease-out forwards}
+.chart.draw .ar{animation:fade .9s ease-out}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fade{from{opacity:0}}
+.chart .cross{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed var(--md-outline);pointer-events:none}
+.chart .dot{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--md-primary);box-shadow:0 0 0 3px var(--md-sc);pointer-events:none}
+.chart .tip{position:absolute;top:-34px;transform:translateX(-50%);background:var(--md-inverse-surface);color:var(--md-inverse-on-surface);font:500 12px/16px var(--font);padding:4px 8px;border-radius:4px;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums;z-index:2}
+.metric.active .mval{color:var(--md-primary)}
+.chart.big{height:140px}
+
+/* Tabs */
+.tabs{max-width:840px;margin:0 auto;display:flex;border-bottom:1px solid var(--md-outline-variant)}
+.tabs button{flex:1;height:48px;border:0;background:transparent;color:var(--md-on-surface-variant);font:500 14px/20px var(--font);letter-spacing:.1px;cursor:pointer;position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.tabs button .icon{font-size:20px;width:20px}
+.tabs button[aria-selected="true"]{color:var(--md-primary)}
+.tabs button[aria-selected="true"]::after{content:"";position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:72px;height:3px;border-radius:3px 3px 0 0;background:var(--md-primary)}
+.tabs button:hover{background:color-mix(in srgb,var(--md-on-surface) 6%,transparent)}
+
+/* Earnings */
+.hero-sum{background:var(--md-primary-container);color:var(--md-on-primary-container);border-radius:28px;padding:24px}
+.hero-sum .lbl{font:500 14px/20px var(--font);opacity:.85}
+.hero-sum .big{font:400 45px/52px var(--font);margin:4px 0 8px;font-variant-numeric:tabular-nums;letter-spacing:0}
+.hero-sum .row{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:14px;font-variant-numeric:tabular-nums}
+.rate-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.rate-row .field{flex:0 1 220px}
+.earn-row{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin-top:12px;flex-wrap:wrap}
+.earn-big{font:400 28px/36px var(--font);font-variant-numeric:tabular-nums}
+.earn-gain{font-size:14px;color:var(--md-good);font-variant-numeric:tabular-nums}
+.chart-head{display:flex;justify-content:space-between;gap:8px;font-size:12px;line-height:16px;color:var(--md-on-surface-variant);margin-top:12px;font-variant-numeric:tabular-nums}
+.range{display:flex;justify-content:space-between;color:var(--md-on-surface-variant);font-size:12px;line-height:16px;margin-top:8px;font-variant-numeric:tabular-nums}
+
+.banner{display:flex;gap:12px;align-items:flex-start;background:var(--md-tertiary-container);color:var(--md-on-tertiary-container);border-radius:12px;padding:12px 16px;margin-top:12px}
+.banner .icon{flex:none}
+
+details{margin-top:8px;border-top:1px solid var(--md-outline-variant)}
+summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;height:48px;font:500 14px/20px var(--font);color:var(--md-on-surface-variant)}
+summary::-webkit-details-marker{display:none}
+summary .icon{transition:transform .2s}
+details[open] summary .icon{transform:rotate(180deg)}
+.tbl{overflow:auto;max-height:420px;border-radius:8px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{height:48px;padding:0 12px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--md-outline-variant)}
+th:first-child,td:first-child{text-align:left}
+th{font:500 12px/16px var(--font);letter-spacing:.5px;color:var(--md-on-surface-variant);position:sticky;top:0;background:var(--md-sc-low)}
+td{font-size:14px}
+tr.sus td{background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)}
+
+.empty{text-align:center;padding:40px 24px;color:var(--md-on-surface-variant)}
+.empty .icon{font-size:48px;width:48px;color:var(--md-primary);margin-bottom:8px}
+.empty h2{font:400 22px/28px var(--font);color:var(--md-on-surface);margin:0 0 8px}
+
+/* Snackbar */
+.snackbar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translate(-50%,24px);opacity:0;pointer-events:none;
+  width:min(560px,calc(100% - 32px));min-height:48px;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 16px;border-radius:4px;
+  background:var(--md-inverse-surface);color:var(--md-inverse-on-surface);box-shadow:0 2px 6px 2px rgba(0,0,0,.15),0 1px 2px rgba(0,0,0,.3);transition:all .2s;z-index:20}
+.snackbar.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.snackbar span{flex:1;padding:8px 0}
+.snackbar .icon-btn{color:var(--md-inverse-on-surface)}
+
+/* Dialog */
+dialog{border:0;border-radius:28px;padding:24px;background:var(--md-sc-high);color:var(--md-on-surface);width:min(360px,calc(100% - 48px))}
+dialog::backdrop{background:rgba(0,0,0,.32)}
+dialog h2{font:400 24px/32px var(--font);margin:0 0 16px}
+dialog p{margin:0 0 24px;color:var(--md-on-surface-variant)}
+dialog .acts{display:flex;justify-content:flex-end;gap:8px}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:3s!important}}
+</style>
+</head>
+<body>
+<header class="appbar" id="appbar">
+  <div class="appbar-row">
+    <h1>TikTok чекер</h1>
+    <button class="btn tonal has-icon" id="installBtn" hidden style="height:36px;margin-right:4px"><span class="icon">install_mobile</span>Установить</button>
+    <button class="icon-btn" id="checkAll" title="Проверить все" aria-label="Проверить все"><span class="icon">refresh</span></button>
+    <button class="icon-btn" id="exportBtn" title="Экспорт" aria-label="Экспорт"><span class="icon">download</span></button>
+    <button class="icon-btn" id="importBtn" title="Импорт" aria-label="Импорт"><span class="icon">upload</span></button>
+    <input type="file" id="importFile" accept="application/json" hidden>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="tab-videos" data-tab="videos" aria-selected="true"><span class="icon">monitoring</span>Ролики</button>
+    <button role="tab" id="tab-money" data-tab="money" aria-selected="false"><span class="icon">payments</span>Заработок</button>
+  </nav>
+  <div class="progress" id="progress"></div>
+</header>
+
+<main id="view-money" hidden>
+  <section class="hero-sum" id="moneyHero"></section>
+  <section class="card">
+    <div class="rate-row">
+      <div class="field">
+        <input type="number" id="rateInput" placeholder=" " min="0" step="0.01" inputmode="decimal">
+        <label for="rateInput">$ за 1000 просмотров</label>
+      </div>
+      <span class="supporting" style="margin:0;flex:1 1 200px">Расчёт по всем просмотрам ролика. TikTok платит только за «засчитанные» просмотры, поэтому реальная сумма обычно меньше.</span>
+    </div>
+  </section>
+  <div id="moneyList" style="display:flex;flex-direction:column;gap:12px"></div>
+</main>
+
+<main id="view-videos">
+  <section class="card">
+    <form class="add-row" id="addForm">
+      <div class="field">
+        <input type="url" id="urlInput" placeholder=" " required autocomplete="off">
+        <label for="urlInput">Ссылка на видео TikTok</label>
+      </div>
+      <button class="btn filled has-icon" type="submit" id="addBtn"><span class="icon">add</span>Добавить</button>
+    </form>
+    <p class="supporting">Данные берутся через TikWM и хранятся в этом браузере. Замеры идут, пока страница открыта.</p>
+    <div class="seg-wrap">
+      <span class="seg-label">Проверять каждые</span>
+      <div class="seg" role="radiogroup" aria-label="Интервал проверки" id="seg">
+        <button type="button" role="radio" data-h="1"><span class="icon">check</span>1 ч</button>
+        <button type="button" role="radio" data-h="3"><span class="icon">check</span>3 ч</button>
+        <button type="button" role="radio" data-h="6"><span class="icon">check</span>6 ч</button>
+        <button type="button" role="radio" data-h="12"><span class="icon">check</span>12 ч</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="list" style="display:flex;flex-direction:column;gap:12px"></div>
+</main>
+
+<div class="snackbar" id="snack" role="status" aria-live="polite"><span id="snackText"></span><button class="icon-btn" id="snackClose" aria-label="Закрыть"><span class="icon">close</span></button></div>
+
+<dialog id="delDlg">
+  <h2>Удалить ролик?</h2>
+  <p>История замеров этого ролика будет удалена из браузера.</p>
+  <div class="acts">
+    <button class="btn text" value="cancel" id="delCancel">Отмена</button>
+    <button class="btn text" id="delOk">Удалить</button>
+  </div>
+</dialog>
+
+<script>
+(function(){
+  const KEY = "tt-checker-v1";
+  const API = "https://www.tikwm.com/api/?hd=0&url=";
+  const $ = id => document.getElementById(id);
+  let state = load();
+  let busy = false;
+
+  function load(){
+    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.videos)) return s; } catch(e){}
+    return { videos: [], interval: 6, rate: 0.8 };
+  }
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){ snack("Не удалось сохранить данные в браузере"); } }
+
+  let snackTimer;
+  function snack(msg, ms){
+    $("snackText").textContent = msg; $("snack").classList.add("show");
+    clearTimeout(snackTimer); snackTimer = setTimeout(() => $("snack").classList.remove("show"), ms || 4000);
+  }
+  $("snackClose").onclick = () => $("snack").classList.remove("show");
+
+  const nf = new Intl.NumberFormat("ru-RU");
+  const fmt = n => n == null ? "—" : nf.format(n);
+  const pad = n => String(n).padStart(2, "0");
+  const fdate = t => { const d = new Date(t); return pad(d.getDate())+"."+pad(d.getMonth()+1)+" "+pad(d.getHours())+":"+pad(d.getMinutes()); };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  async function fetchStats(url){
+    let res;
+    try { res = await fetch(API + encodeURIComponent(url)); }
+    catch(e){ throw new Error("TikWM недоступен: нет сети или браузер заблокировал запрос"); }
+    if (!res.ok) throw new Error("TikWM ответил ошибкой " + res.status);
+    const j = await res.json();
+    if (j.code !== 0 || !j.data) throw new Error(j.msg || "TikWM не вернул данные по ролику");
+    return j.data;
+  }
+  const snapFrom = d => ({ t: Date.now(), v: d.play_count, l: d.digg_count, c: d.comment_count, s: d.collect_count, sh: d.share_count });
+
+  async function addVideo(url){
+    const d = await fetchStats(url);
+    const id = String(d.id || url);
+    if (state.videos.some(v => v.id === id)) throw new Error("Этот ролик уже отслеживается");
+    state.videos.unshift({ id, url, title: d.title || "(без описания)",
+      author: d.author ? (d.author.unique_id || d.author.nickname || "") : "", cover: d.cover || "", snaps: [snapFrom(d)] });
+    save(); render();
+  }
+  async function checkVideo(v){
+    const d = await fetchStats(v.url);
+    v.snaps.push(snapFrom(d)); if (d.cover) v.cover = d.cover; save();
+  }
+
+  function setBusy(b){ busy = b; $("checkAll").disabled = b; $("addBtn").disabled = b; $("progress").classList.toggle("on", b); }
+
+  async function runChecks(onlyDue){
+    if (busy) return; setBusy(true);
+    const due = Date.now() - state.interval * 3600e3;
+    const list = state.videos.filter(v => !onlyDue || !v.snaps.length || v.snaps[v.snaps.length-1].t <= due);
+    let ok = 0, fail = 0, lastErr = "";
+    for (let i = 0; i < list.length; i++){
+      try { await checkVideo(list[i]); ok++; } catch(e){ fail++; lastErr = e.message; }
+      render();
+      if (i < list.length - 1) await sleep(1300); // лимит TikWM ~1 запрос в секунду
+    }
+    if (list.length) snack(fail ? ("Успешно: " + ok + ", с ошибкой: " + fail + ". " + lastErr) : ("Проверено роликов: " + ok), fail ? 7000 : 3000);
+    else if (!onlyDue) snack("Нет роликов для проверки");
+    setBusy(false);
+  }
+
+  function suspicious(prev, cur){
+    const dv = cur.v - prev.v, dl = cur.l - prev.l;
+    return dv >= 1000 && dv >= prev.v * 0.05 && dl <= dv * 0.005;
+  }
+
+  const money = n => "$" + (n).toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
+  const rate = () => (typeof state.rate === "number" && state.rate >= 0) ? state.rate : 0.8;
+  const earn = views => (views || 0) / 1000 * rate();
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function el(tag, attrs, kids){
+    const e = document.createElement(tag);
+    for (const k in attrs||{}){ if (k === "text") e.textContent = attrs[k]; else e.setAttribute(k, attrs[k]); }
+    (kids||[]).forEach(c => c && e.appendChild(typeof c === "string" ? document.createTextNode(c) : c));
+    return e;
+  }
+  const icon = name => el("span", {class:"icon", "aria-hidden":"true", text:name});
+  const svgEl = (tag, attrs) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+
+  // Интерактивный график: ось X — реальное время замеров. onPick(i|null) вызывается при наведении/касании.
+  function makeChart(snaps, getVal, fmtVal, big){
+    const W = 600, H = big ? 140 : 72, P = 4;
+    const vals = snaps.map(getVal);
+    const t0 = snaps[0].t, t1 = snaps[snaps.length-1].t, span = Math.max(t1 - t0, 1);
+    const min = Math.min(...vals), max = Math.max(...vals);
+    const xf = i => snaps.length === 1 ? 0.5 : (snaps[i].t - t0) / span;        // 0..1
+    const yf = v => max === min ? 0.8 : 1 - (P + (v - min) / (max - min) * (H - 2*P)) / H; // 0..1 сверху
+    let line;
+    if (snaps.length === 1) line = "M0 " + (yf(vals[0])*H).toFixed(1) + " L" + W + " " + (yf(vals[0])*H).toFixed(1);
+    else line = vals.map((v, i) => (i ? "L" : "M") + (xf(i)*W).toFixed(1) + " " + (yf(v)*H).toFixed(1)).join(" ");
+    const box = el("div", {class:"chart" + (big ? " big" : "") + (reduceMotion ? "" : " draw")});
+    const svg = svgEl("svg", {viewBox:"0 0 " + W + " " + H, preserveAspectRatio:"none", "aria-hidden":"true"});
+    svg.appendChild(svgEl("path", {class:"ar", d: line + " L" + (snaps.length === 1 ? W : W) + " " + H + " L0 " + H + " Z"}));
+    svg.appendChild(svgEl("path", {class:"ln", d: line, pathLength:"1"}));
+    box.appendChild(svg);
+    const cross = el("div", {class:"cross", hidden:""}), dot = el("div", {class:"dot", hidden:""}), tip = el("div", {class:"tip", hidden:""});
+    box.append(cross, dot, tip);
+
+    const api = { box, listeners: [] };
+    api.show = (i, withTip) => {
+      if (i == null){ cross.hidden = dot.hidden = tip.hidden = true; return; }
+      const x = xf(i) * 100, y = yf(vals[i]) * 100;
+      cross.style.left = x + "%"; dot.style.left = x + "%"; dot.style.top = y + "%";
+      cross.hidden = dot.hidden = false;
+      tip.hidden = !withTip;
+      if (withTip){
+        tip.textContent = fdate(snaps[i].t) + " · " + fmtVal(vals[i]);
+        // не даём подсказке вылезти за края
+        const w = box.clientWidth, tw = tip.offsetWidth, px = xf(i) * w;
+        tip.style.left = Math.min(Math.max(px, tw/2), w - tw/2) + "px";
+      }
+    };
+    const pick = ev => {
+      const r = box.getBoundingClientRect();
+      const f = Math.min(Math.max((ev.clientX - r.left) / r.width, 0), 1);
+      let best = 0, bd = Infinity;
+      for (let i = 0; i < snaps.length; i++){ const d = Math.abs(xf(i) - f); if (d < bd){ bd = d; best = i; } }
+      api.listeners.forEach(fn => fn(best, api));
+    };
+    box.addEventListener("pointerdown", ev => { pick(ev); if (ev.pointerType !== "mouse") box.setPointerCapture(ev.pointerId); });
+    box.addEventListener("pointermove", ev => { if (ev.pointerType === "mouse" || ev.buttons) pick(ev); });
+    box.addEventListener("pointerleave", ev => { if (ev.pointerType === "mouse") api.listeners.forEach(fn => fn(null, api)); });
+    return api;
+  }
+
+  // Группа графиков в одной карточке: касание одного показывает ту же точку на всех
+  function chartGroup(){
+    const items = [];
+    const sync = (i, src) => items.forEach(it => { it.chart.show(i, it.chart === src); it.onPick && it.onPick(i); });
+    return {
+      add(chart, onPick){ items.push({chart, onPick}); chart.listeners.push(sync); return chart; },
+      clear(){ sync(null, null); }
+    };
+  }
+  const groups = [];
+  document.addEventListener("pointerdown", ev => { if (!ev.target.closest(".chart")) groups.forEach(g => g.clear()); });
+
+  function metric(group, snaps, name, ic, getVal, fmtVal){
+    const vals = snaps.map(getVal);
+    const a = vals[0], b = vals[vals.length-1], d = b - a;
+    const valEl = el("div", {class:"mval", text: fmtVal(b)});
+    const subEl = el("div", {class:"mfrom"});
+    const wrap = el("div", {class:"metric"});
+    const restSub = () => {
+      subEl.textContent = "было " + fmtVal(a);
+      if (d) subEl.appendChild(el("span", {class:"chip-d " + (d > 0 ? "up" : "down"), text:(d > 0 ? "+" : "−") + fmtVal(Math.abs(d)).replace(/^\$/, "$")}));
+    };
+    restSub();
+    const chart = makeChart(snaps, getVal, fmtVal, false);
+    group.add(chart, i => {
+      if (i == null){ valEl.textContent = fmtVal(b); restSub(); wrap.classList.remove("active"); return; }
+      valEl.textContent = fmtVal(vals[i]);
+      const dd = i ? vals[i] - vals[i-1] : 0;
+      subEl.textContent = fdate(snaps[i].t);
+      if (dd) subEl.appendChild(el("span", {class:"chip-d " + (dd > 0 ? "up" : "down"), text:(dd > 0 ? "+" : "−") + fmtVal(Math.abs(dd))}));
+      wrap.classList.add("active");
+    });
+    wrap.append(el("div", {class:"mtop"}, [icon(ic), name]), valEl, subEl, chart.box);
+    return wrap;
+  }
+
+  let pendingDelete = null;
+  $("delCancel").onclick = () => $("delDlg").close();
+  $("delOk").onclick = () => { if (pendingDelete){ state.videos = state.videos.filter(x => x !== pendingDelete); save(); render(); snack("Ролик удалён"); } $("delDlg").close(); };
+
+  function videoHead(v, withActions){
+    const s = v.snaps;
+    const thumb = v.cover ? el("img", {class:"thumb", src: v.cover, alt:"", loading:"lazy", referrerpolicy:"no-referrer"}) : el("div", {class:"thumb"});
+    const sub = el("div", {class:"vsub", text: (v.author ? "@" + v.author + " · " : "") + "замеров: " + s.length});
+    const kids = [thumb, el("div", {class:"vmeta"}, [el("div", {class:"vtitle", text: v.title}), sub])];
+    if (withActions){
+      const bCheck = el("button", {class:"icon-btn", type:"button", title:"Проверить", "aria-label":"Проверить"}, [icon("refresh")]);
+      bCheck.onclick = async () => {
+        if (busy) return; setBusy(true);
+        try { await checkVideo(v); snack("Обновлено: " + fdate(Date.now()), 2500); } catch(e){ snack(e.message, 7000); }
+        setBusy(false); render();
+      };
+      const bOpen = el("a", {class:"icon-btn", href: v.url, target:"_blank", rel:"noopener", title:"Открыть в TikTok", "aria-label":"Открыть в TikTok"}, [icon("open_in_new")]);
+      const bDel = el("button", {class:"icon-btn", type:"button", title:"Удалить", "aria-label":"Удалить"}, [icon("delete")]);
+      bDel.onclick = () => { pendingDelete = v; $("delDlg").showModal(); };
+      kids.push(el("div", {class:"vactions"}, [bCheck, bOpen, bDel]));
+    }
+    return el("div", {class:"vhead"}, kids);
+  }
+
+  function card(v){
+    const s = v.snaps, g = chartGroup(); groups.push(g);
+    const box = el("article", {class:"card"}, [
+      videoHead(v, true),
+      el("div", {class:"metrics"}, [
+        metric(g, s, "Просмотры", "visibility", x => x.v ?? 0, fmt), metric(g, s, "Лайки", "favorite", x => x.l ?? 0, fmt),
+        metric(g, s, "Комментарии", "chat_bubble", x => x.c ?? 0, fmt), metric(g, s, "Сохранения", "bookmark", x => x.s ?? 0, fmt),
+        metric(g, s, "Репосты", "share", x => x.sh ?? 0, fmt), metric(g, s, "Заработок", "payments", x => earn(x.v), money)
+      ]),
+      el("div", {class:"range"}, [el("span", {text: fdate(s[0].t)}), el("span", {text: fdate(s[s.length-1].t)})])
+    ]);
+
+    const sus = [];
+    for (let i = 1; i < s.length; i++) if (suspicious(s[i-1], s[i])) sus.push(i);
+    if (sus.length){
+      const i = sus[sus.length-1];
+      box.appendChild(el("div", {class:"banner"}, [icon("warning"), el("div", {text:
+        "Резкий скачок просмотров без роста лайков: " + fmt(s[i-1].v) + " → " + fmt(s[i].v) +
+        " между " + fdate(s[i-1].t) + " и " + fdate(s[i].t) + ". Так часто выглядит накрутка." +
+        (sus.length > 1 ? " Таких скачков: " + sus.length + "." : "")})]));
+    }
+
+    const tbody = el("tbody");
+    for (let i = s.length - 1; i >= 0; i--){
+      const r = s[i];
+      tbody.appendChild(el("tr", i && suspicious(s[i-1], r) ? {class:"sus"} : {},
+        [fdate(r.t), fmt(r.v), fmt(r.l), fmt(r.c), fmt(r.s), fmt(r.sh), money(earn(r.v))].map(x => el("td", {text:x}))));
+    }
+    const table = el("table", {}, [el("thead", {}, [el("tr", {}, ["Когда","Просмотры","Лайки","Комм.","Сохр.","Репост.","$"].map(h => el("th", {text:h})))]), tbody]);
+    box.appendChild(el("details", {}, [el("summary", {}, [icon("expand_more"), "Журнал замеров (" + s.length + ")"]), el("div", {class:"tbl"}, [table])]));
+    return box;
+  }
+
+  function moneyCard(v){
+    const s = v.snaps, g = chartGroup(); groups.push(g);
+    const first = s[0], last = s[s.length-1];
+    const nowE = earn(last.v), gain = earn(last.v) - earn(first.v);
+    const bigEl = el("div", {class:"earn-big", text: money(nowE)});
+    const gainEl = el("div", {class:"earn-gain", text: gain > 0 ? "+" + money(gain) + " с " + fdate(first.t) : "без прироста с " + fdate(first.t)});
+    const headL = el("span", {text: fmt(last.v) + " просмотров"});
+    const chart = makeChart(s, x => earn(x.v), money, true);
+    g.add(chart, i => {
+      if (i == null){ bigEl.textContent = money(nowE); headL.textContent = fmt(last.v) + " просмотров"; return; }
+      bigEl.textContent = money(earn(s[i].v)); headL.textContent = fmt(s[i].v) + " просмотров · " + fdate(s[i].t);
+    });
+    return el("article", {class:"card"}, [
+      videoHead(v, false),
+      el("div", {class:"earn-row"}, [bigEl, gainEl]),
+      el("div", {class:"chart-head"}, [headL, el("span", {text: money(rate()) + " / 1000"})]),
+      chart.box,
+      el("div", {class:"range"}, [el("span", {text: fdate(first.t)}), el("span", {text: fdate(last.t)})])
+    ]);
+  }
+
+  function renderMoney(){
+    const vs = state.videos.filter(v => v.snaps.length);
+    const totalViews = vs.reduce((a, v) => a + (v.snaps[v.snaps.length-1].v || 0), 0);
+    const gainViews = vs.reduce((a, v) => a + ((v.snaps[v.snaps.length-1].v || 0) - (v.snaps[0].v || 0)), 0);
+    const today0 = new Date(); today0.setHours(0,0,0,0);
+    const dayViews = vs.reduce((a, v) => {
+      const last = v.snaps[v.snaps.length-1];
+      let base = v.snaps[0]; for (const x of v.snaps){ if (x.t <= today0.getTime()) base = x; }
+      return a + Math.max((last.v || 0) - (base.v || 0), 0);
+    }, 0);
+    const hero = $("moneyHero"); hero.textContent = "";
+    hero.append(
+      el("div", {class:"lbl", text:"Заработано со всех роликов"}),
+      el("div", {class:"big", text: money(earn(totalViews))}),
+      el("div", {class:"row"}, [
+        el("span", {text: fmt(totalViews) + " просмотров"}),
+        el("span", {text: "+" + money(earn(gainViews)) + " за время отслеживания"}),
+        el("span", {text: "+" + money(earn(dayViews)) + " сегодня"})
+      ])
+    );
+    const list = $("moneyList"); list.textContent = "";
+    if (!vs.length){
+      list.appendChild(el("div", {class:"card filled empty"}, [icon("payments"), el("h2", {text:"Нечего считать"}), el("div", {text:"Добавьте ролик на вкладке «Ролики», и здесь появится расчёт."})]));
+      return;
+    }
+    [...vs].sort((a, b) => (b.snaps[b.snaps.length-1].v || 0) - (a.snaps[a.snaps.length-1].v || 0)).forEach(v => list.appendChild(moneyCard(v)));
+  }
+
+  function render(){
+    groups.length = 0;
+    const list = $("list"); list.textContent = "";
+    if (!state.videos.length){
+      list.appendChild(el("div", {class:"card filled empty"}, [icon("monitoring"), el("h2", {text:"Пока нет роликов"}),
+        el("div", {text:"Вставьте ссылку на видео TikTok выше. Первый замер сделается сразу."})]));
+    } else state.videos.forEach(v => list.appendChild(card(v)));
+    renderMoney();
+  }
+
+  // Вкладки
+  function showTab(name){
+    document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
+    $("view-videos").hidden = name !== "videos"; $("view-money").hidden = name !== "money";
+    try { history.replaceState(null, "", name === "money" ? "#money" : "#videos"); } catch(e){}
+    render(); window.scrollTo(0, 0);
+  }
+  document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+
+  $("rateInput").value = String(rate());
+  $("rateInput").addEventListener("input", e => {
+    const n = parseFloat(String(e.target.value).replace(",", "."));
+    if (isFinite(n) && n >= 0){ state.rate = n; save(); render(); }
+  });
+
+  function setSeg(){ document.querySelectorAll("#seg button").forEach(b => b.setAttribute("aria-checked", String(Number(b.dataset.h) === state.interval))); }
+  document.querySelectorAll("#seg button").forEach(b => b.onclick = () => { state.interval = Number(b.dataset.h); save(); setSeg(); });
+
+  $("addForm").addEventListener("submit", async e => {
+    e.preventDefault(); if (busy) return;
+    const url = $("urlInput").value.trim(); if (!url) return;
+    setBusy(true);
+    try { await addVideo(url); $("urlInput").value = ""; snack("Ролик добавлен", 2500); }
+    catch(err){ snack(err.message, 7000); }
+    setBusy(false);
+  });
+  $("checkAll").onclick = () => runChecks(false);
+
+  $("exportBtn").onclick = () => {
+    const blob = new Blob([JSON.stringify(state, null, 1)], {type:"application/json"});
+    const a = el("a", {href: URL.createObjectURL(blob), download: "tiktok-checker-" + new Date().toISOString().slice(0,10) + ".json"});
+    document.body.appendChild(a); a.click(); a.remove();
+  };
+  $("importBtn").onclick = () => $("importFile").click();
+  $("importFile").onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const s = JSON.parse(await f.text()); if (!s || !Array.isArray(s.videos)) throw 0;
+      state = { videos: s.videos, interval: s.interval || 6, rate: typeof s.rate === "number" ? s.rate : rate() }; setSeg(); $("rateInput").value = String(rate()); save(); render();
+      snack("Импортировано роликов: " + state.videos.length);
+    } catch(_){ snack("Это не файл экспорта чекера"); }
+    e.target.value = "";
+  };
+
+  window.addEventListener("scroll", () => $("appbar").classList.toggle("scrolled", window.scrollY > 4), {passive:true});
+
+  setSeg();
+  showTab(location.hash === "#money" ? "money" : "videos");
+
+  // Установка как приложения
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+  let installEvt = null;
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("installBtn").hidden = false; });
+  $("installBtn").onclick = async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $("installBtn").hidden = true; };
+  window.addEventListener("appinstalled", () => { $("installBtn").hidden = true; snack("Приложение установлено"); });
+  runChecks(true);
+  setInterval(() => runChecks(true), 5 * 60e3);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) runChecks(true); });
+})();
+</script>
+</body>
+</html>
