@@ -475,16 +475,34 @@ textarea.note:focus{border-color:var(--md-primary);box-shadow:0 0 0 4px color-mi
   const stat = (k, ic, v, s, sCls) => el("div", {class:"stat"}, [el("div", {class:"k"}, [ic ? icon(ic) : null, k]), el("div", {class:"v", text:v}), s ? el("div", {class:"s" + (sCls ? " " + sCls : ""), text:s}) : null]);
 
   // ---------- API (TikWM, не чаще ~1 запроса в секунду) ----------
+  // Запрос напрямую, а если браузер блокирует (CORS) — через общедоступные прокси
+  const PROXIES = [
+    null,
+    u => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u),
+    u => "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(u),
+    u => "https://corsproxy.io/?url=" + encodeURIComponent(u)
+  ];
+  let proxyIdx = 0;
+  async function getJson(url){
+    let lastErr = "";
+    for (let k = 0; k < PROXIES.length; k++){
+      const i = (proxyIdx + k) % PROXIES.length;
+      try {
+        const res = await fetch(PROXIES[i] ? PROXIES[i](url) : url, {signal: AbortSignal.timeout(25000)});
+        if (!res.ok){ lastErr = "ошибкой " + res.status; continue; }
+        const j = await res.json();
+        if (j && typeof j.code === "number"){ proxyIdx = i; return j; }
+        lastErr = "неверный ответ";
+      } catch(e){ lastErr = "нет связи"; }
+    }
+    throw new Error("TikWM недоступен: запрос не прошёл (" + lastErr + "). Проверьте интернет и VPN или повторите позже");
+  }
   let lastCall = 0;
   async function api(path, params){
     const wait = lastCall + 1150 - Date.now(); if (wait > 0) await sleep(wait);
     lastCall = Date.now();
     const q = new URLSearchParams(params).toString();
-    let res;
-    try { res = await fetch(API + path + "?" + q); }
-    catch(e){ throw new Error("TikWM недоступен: нет сети или запрос заблокирован"); }
-    if (!res.ok) throw new Error("TikWM ответил ошибкой " + res.status);
-    const j = await res.json();
+    const j = await getJson(API + path + "?" + q);
     if (j.code !== 0 || !j.data) throw new Error(j.msg || "TikWM не вернул данные");
     return j.data;
   }
